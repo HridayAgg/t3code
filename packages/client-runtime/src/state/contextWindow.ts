@@ -34,24 +34,26 @@ function turnEpochMillis(value: unknown): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
-/** Newest turn of the active provider thread with a derivable output rate. */
+/**
+ * Rate of the newest turn (by end time) of the active provider thread.
+ * A newest turn without a derivable rate yields null, never an older turn's
+ * rate dressed as current.
+ */
 export function latestProviderTurnTokensPerSecond(
   turns: ReadonlyArray<OrchestrationV2ProviderTurn>,
   providerThreadId: string | null | undefined,
 ): number | null {
-  let latest: number | null = null;
+  let newest: OrchestrationV2ProviderTurn | null = null;
   let latestEnd = -Infinity;
   for (const turn of turns) {
     if (providerThreadId != null && turn.providerThreadId !== providerThreadId) continue;
-    const rate = providerTurnTokensPerSecond(turn);
-    if (rate === null) continue;
     const end = turnEpochMillis(turn.completedAt ?? turn.tokenUsage?.updatedAt ?? turn.startedAt);
     if (end !== null && end >= latestEnd) {
       latestEnd = end;
-      latest = rate;
+      newest = turn;
     }
   }
-  return latest;
+  return newest ? providerTurnTokensPerSecond(newest) : null;
 }
 
 function asFiniteNumber(value: unknown): number | null {
@@ -135,7 +137,7 @@ export function providerTurnTokensPerSecond(
   >,
 ): number | null {
   const outputTokens = turn.turnTokenUsage?.outputTokens;
-  if (outputTokens == null || turn.startedAt == null) return null;
+  if (outputTokens == null || outputTokens <= 0 || turn.startedAt == null) return null;
   const startMs = turnEpochMillis(turn.startedAt);
   const endMs = turnEpochMillis(turn.completedAt ?? turn.tokenUsage?.updatedAt);
   if (startMs === null || endMs === null) return null;

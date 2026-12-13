@@ -379,7 +379,7 @@ export function ThreadDetailsContext({
             label={gt({ context: "token rate row label" })`Output speed`}
             fill={null}
             tone={null}
-            value={`${outputTokensPerSecond.toLocaleString(locale, { maximumFractionDigits: 1 })} tok/s`}
+            value={gt`${{ rate: outputTokensPerSecond.toLocaleString(locale, { maximumFractionDigits: 1 }) }} tok/s`}
             ariaValue={gt`${{ rate: outputTokensPerSecond.toLocaleString(locale, { maximumFractionDigits: 1 }) }} tokens per second`}
             tooltip={
               <span className="text-muted-foreground">

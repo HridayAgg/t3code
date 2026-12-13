@@ -10336,6 +10336,7 @@
   "4dfea773d58f15a8": ["입력: ", ["tokens"]],
   "a9de1f058a7e1f55": ["출력: ", ["tokens"]],
   "ed9a06adb678bd2d": "Output speed",
+  "4e93398187ffe236": [["rate"], " tok/s"],
   "a10351696cb060d2": [["rate"], " tokens per second"],
   "38652564e6e0ee60": "Output tokens of the newest turn over its generation time",
   "8e3bdf76bd97ef90": "로그인된 계정",
@@ -21669,8 +21670,20 @@
   "44b7c08477214aeb": "Request",
   "bd285e910d8d3f7c": "Limited",
   "e20f11d08c9ed9d3": "Agent wall breadcrumb",
-  "cbc5054cef4b9449": "agent",
-  "412232fc971b7112": "agents",
+  "1bb8b6c8dd63f35e": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " agent"],
+        "other": [["count"], " agents"]
+      }
+    ],
+    " · ",
+    ["working"],
+    " ",
+    ["_gt_1"]
+  ],
   "f93922a9de93c2fb": "작업 중",
   "dbc4c2f59032d70d": "Approval",
   "3aba1e5f155b8561": "Input",

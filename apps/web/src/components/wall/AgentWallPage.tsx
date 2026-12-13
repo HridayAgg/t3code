@@ -1,6 +1,6 @@
-import { memo } from "react";
+import { memo, type CSSProperties } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { T, msg, useGT, useMessages } from "gt-react";
+import { T, msg, part, plural, useGT, useMessages } from "gt-react";
 
 import {
   hasUnseenCompletion,
@@ -21,18 +21,18 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "~/components/u
 import { SidebarInset } from "~/components/ui/sidebar";
 
 const STATUS_COLOR: Record<ThreadListStatus, string> = {
-  working: "#22c55e",
-  preparing: "#22c55e",
-  waiting: "#94a3b8",
-  approval: "#f59e0b",
-  input: "#f59e0b",
-  request: "#f59e0b",
-  limited: "#f59e0b",
-  failed: "#ef4444",
-  ready: "#38bdf8",
-  connecting: "#64748b",
-  reconnecting: "#64748b",
-  offline: "#64748b",
+  working: "var(--color-success)",
+  preparing: "var(--color-success)",
+  waiting: "var(--color-muted-foreground)",
+  approval: "var(--color-warning)",
+  input: "var(--color-warning)",
+  request: "var(--color-warning)",
+  limited: "var(--color-warning)",
+  failed: "var(--color-error)",
+  ready: "var(--color-info)",
+  connecting: "var(--color-muted-foreground)",
+  reconnecting: "var(--color-muted-foreground)",
+  offline: "var(--color-muted-foreground)",
 };
 
 const STATUS_LABEL = {
@@ -56,15 +56,11 @@ function hueOf(value: string): number {
   return hue;
 }
 
-function elapsedLabel(startedAt: string | null | undefined): string | null {
+function elapsedMinutes(startedAt: string | null | undefined): number | null {
   if (!startedAt) return null;
   const ms = Date.now() - Date.parse(startedAt);
   if (!Number.isFinite(ms) || ms < 0) return null;
-  const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return "<1m";
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `${hours}h ${minutes % 60}m` : `${Math.floor(hours / 24)}d`;
+  return Math.floor(ms / 60_000);
 }
 
 interface AgentWallTileProps {
@@ -87,7 +83,18 @@ const AgentWallTile = memo(function AgentWallTile({
   const color = STATUS_COLOR[status];
   const initials = (thread.title.trim().slice(0, 2) || "?").toUpperCase();
   const latestText = thread.source.latestVisibleMessage?.text?.trim();
-  const elapsed = elapsedLabel(thread.latestRun?.startedAt);
+  const gt = useGT();
+  const elapsedMin = elapsedMinutes(thread.latestRun?.startedAt);
+  const elapsed =
+    elapsedMin === null
+      ? null
+      : elapsedMin < 1
+        ? gt`<1m`
+        : elapsedMin < 60
+          ? gt`${{ minutes: elapsedMin }}m`
+          : elapsedMin < 1440
+            ? gt`${{ hours: Math.floor(elapsedMin / 60) }}h ${{ minutes: elapsedMin % 60 }}m`
+            : gt`${{ days: Math.floor(elapsedMin / 1440) }}d`;
   const model = thread.modelSelection?.model;
   return (
     <button
@@ -101,7 +108,11 @@ const AgentWallTile = memo(function AgentWallTile({
         <span
           aria-hidden
           className="grid size-9 shrink-0 place-items-center rounded-full text-xs font-bold text-background"
-          style={{ backgroundColor: `hsl(${hueOf(thread.title)} 78% 64%)` }}
+          style={
+            {
+              backgroundColor: `hsl(var(--wall-hue, ${hueOf(thread.title)}) 78% 64%)`,
+            } as CSSProperties
+          }
         >
           {initials}
         </span>
@@ -184,7 +195,13 @@ export function AgentWallPage() {
             </WorkspaceBreadcrumb>
             <div className="min-w-0 flex-1" />
             <span className="text-xs text-muted-foreground">
-              {`${threads.length} ${threads.length === 1 ? gt`agent` : gt`agents`} · ${workingCount} ${gt`working`}`}
+              {gt`${plural(
+                { count: threads.length },
+                {
+                  one: part`${{ count: threads.length }} agent`,
+                  other: part`${{ count: threads.length }} agents`,
+                },
+              )} · ${{ working: workingCount }} ${gt`working`}`}
             </span>
           </WorkspacePageHeader>
 

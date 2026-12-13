@@ -8,14 +8,24 @@ import { Button } from "~/components/ui/button";
 import { SidebarInset } from "~/components/ui/sidebar";
 
 // Same-site embed: DSH auth cookie is SameSite=Strict, so this page must be
-// served from the same tailnet host as the harness (port differs only).
+// served from the same host as the harness (port differs only). Override with
+// VITE_DEEPSEEK_URL when the harness lives elsewhere; loopback/IP hosts keep
+// their own host with the harness port, never a baked-in hostname.
 function resolveDeepSeekUrl(): string {
-  const hostname = typeof window !== "undefined" ? window.location.hostname : "";
-  const host =
-    hostname === "" || hostname === "localhost" || hostname === "127.0.0.1"
-      ? "adad.tailb6b8fb.ts.net"
-      : hostname;
-  return `https://${host}:8447/`;
+  const configured = (import.meta.env as Record<string, string | undefined>).VITE_DEEPSEEK_URL;
+  if (configured) {
+    try {
+      return new URL(configured, window.location.href).toString();
+    } catch {
+      // Fall through to same-host derivation.
+    }
+  }
+  const url = new URL(window.location.href);
+  url.port = "8447";
+  url.pathname = "/";
+  url.search = "";
+  url.hash = "";
+  return url.toString();
 }
 
 export function DeepSeekPage() {
@@ -46,6 +56,8 @@ export function DeepSeekPage() {
             }
           />
         </WorkspacePageHeader>
+        {/* No allow-same-origin: sign-in rides the top-level full-page button
+            (SameSite=Strict cookie), embedded view stays storage-free. */}
         <iframe
           title={gt`DeepSeek Harness`}
           sandbox="allow-scripts allow-forms allow-popups allow-modals"
