@@ -58,6 +58,20 @@ import { useAtomValue } from "@effect/atom-react";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { useThreadRouteTarget } from "./useThreadRouteTarget";
 import { readUnloadedThreadCount } from "../state/olderSettledShelf";
+
+// Fork: a new session whose resolved model is a DeepSeek model opens in the
+// embedded DeepSeek Harness UI instead of a normal T3 draft.
+const DEEPSEEK_MODEL_PATTERN = /deepseek/i;
+function draftIsDeepSeek(draftId: DraftId): boolean {
+  const draft = useComposerDraftStore.getState().getComposerDraft(draftId);
+  if (!draft) return false;
+  const active = draft.activeProvider;
+  const selection = active ? draft.modelSelectionByProvider[active] : null;
+  if (selection?.model) return DEEPSEEK_MODEL_PATTERN.test(selection.model);
+  return Object.values(draft.modelSelectionByProvider).some(
+    (entry) => entry?.model && DEEPSEEK_MODEL_PATTERN.test(entry.model),
+  );
+}
 import { resolveProjectDefaultProviderModelSelection } from "../providerInstances";
 import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
 
@@ -368,11 +382,15 @@ export function createNewThreadHandler(router: AnyRouter) {
         ) {
           return opened;
         }
-        await router.navigate({
-          to: "/draft/$draftId",
-          params: { draftId: emptyStoredDraftThread.draftId },
-          replace: options?.replace ?? false,
-        });
+        if (draftIsDeepSeek(emptyStoredDraftThread.draftId)) {
+          await router.navigate({ to: "/deepseek", replace: options?.replace ?? false });
+        } else {
+          await router.navigate({
+            to: "/draft/$draftId",
+            params: { draftId: emptyStoredDraftThread.draftId },
+            replace: options?.replace ?? false,
+          });
+        }
         return opened;
       })();
     }
@@ -435,11 +453,15 @@ export function createNewThreadHandler(router: AnyRouter) {
       }
       seedPrompt(draftId);
       defaultEnvMode?.applyProjectFile(draftId);
-      await router.navigate({
-        to: "/draft/$draftId",
-        params: { draftId },
-        replace: options?.replace ?? false,
-      });
+      if (draftIsDeepSeek(draftId)) {
+        await router.navigate({ to: "/deepseek", replace: options?.replace ?? false });
+      } else {
+        await router.navigate({
+          to: "/draft/$draftId",
+          params: { draftId },
+          replace: options?.replace ?? false,
+        });
+      }
       return { draftId, threadId };
     })();
   };
