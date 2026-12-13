@@ -1,4 +1,11 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  LayoutGridIcon,
+  SettingsIcon,
+  TerminalIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -267,6 +274,20 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     void navigate({ to: "/usage" });
   };
 
+  const handleAgentWallClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+    void navigate({ to: "/agent-wall" });
+  };
+
+  const handleDeepseekClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+    void navigate({ to: "/deepseek" });
+  };
+
   const handleBackClick = () => {
     closeMobileSidebar();
     void navigateToMainApp();
@@ -320,6 +341,20 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               icon={<ChartNoAxesColumnIcon />}
               label={gt`Usage`}
               onClick={handleUsageClick}
+            />
+          ) : null}
+          {!hiddenEntries.includes("agentWall") ? (
+            <SidebarUtilityItem
+              icon={<LayoutGridIcon />}
+              label={gt`Agent wall`}
+              onClick={handleAgentWallClick}
+            />
+          ) : null}
+          {!hiddenEntries.includes("deepseek") ? (
+            <SidebarUtilityItem
+              icon={<TerminalIcon />}
+              label={gt`DeepSeek Harness`}
+              onClick={handleDeepseekClick}
             />
           ) : null}
         </>

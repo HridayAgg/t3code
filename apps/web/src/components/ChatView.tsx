@@ -412,6 +412,7 @@ import {
   hasDismissedResumeCompaction,
   keptProviderTurns,
   latestProviderTurnTokenUsage,
+  latestProviderTurnTokensPerSecond,
   shouldOfferResumeCompaction,
 } from "@t3tools/client-runtime/state/context-window";
 import {
@@ -714,6 +715,10 @@ export default function ChatView(props: ChatViewProps) {
     serverProjection ? keptProviderTurns(serverProjection) : [],
     serverProjection,
     activeProviderThread,
+  );
+  const activeOutputTokensPerSecond = latestProviderTurnTokensPerSecond(
+    serverProjection ? keptProviderTurns(serverProjection) : [],
+    activeProviderThread?.id ?? null,
   );
   const serverVisibleTurnItems = useQuietThreadVisibleTurnItems(routeThreadDetailRef);
   const serverThreadHistory = useThreadHistory(routeThreadDetailRef);
@@ -4675,6 +4680,7 @@ export default function ChatView(props: ChatViewProps) {
                     providers: providerStatuses,
                     sources: serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES,
                     contextWindow: activeContextWindow,
+                    outputTokensPerSecond: activeOutputTokensPerSecond,
                   }}
                   taskList={detailsTaskList}
                 />

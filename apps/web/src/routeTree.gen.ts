@@ -24,6 +24,8 @@ import { Route as ChatSettingsRouteImport } from './routes/_chat.settings'
 import { Route as ChatPullRequestsRouteImport } from './routes/_chat.pull-requests'
 import { Route as ChatNewRouteImport } from './routes/_chat.new'
 import { Route as ChatIssuesRouteImport } from './routes/_chat.issues'
+import { Route as ChatDeepseekRouteImport } from './routes/_chat.deepseek'
+import { Route as ChatAgentWallRouteImport } from './routes/_chat.agent-wall'
 import { Route as ThreadsEnvironmentIdThreadIdRouteImport } from './routes/threads.$environmentId.$threadId'
 import { Route as ChatSettingsWorktreesRouteImport } from './routes/_chat.settings.worktrees'
 import { Route as ChatSettingsVoiceRouteImport } from './routes/_chat.settings.voice'
@@ -129,6 +131,16 @@ const ChatNewRoute = ChatNewRouteImport.update({
 const ChatIssuesRoute = ChatIssuesRouteImport.update({
   id: '/issues',
   path: '/issues',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatDeepseekRoute = ChatDeepseekRouteImport.update({
+  id: '/deepseek',
+  path: '/deepseek',
+  getParentRoute: () => ChatRoute,
+} as any)
+const ChatAgentWallRoute = ChatAgentWallRouteImport.update({
+  id: '/agent-wall',
+  path: '/agent-wall',
   getParentRoute: () => ChatRoute,
 } as any)
 const ThreadsEnvironmentIdThreadIdRoute =
@@ -309,6 +321,8 @@ export interface FileRoutesByFullPath {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/agent-wall': typeof ChatAgentWallRoute
+  '/deepseek': typeof ChatDeepseekRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
@@ -356,6 +370,8 @@ export interface FileRoutesByTo {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/agent-wall': typeof ChatAgentWallRoute
+  '/deepseek': typeof ChatDeepseekRoute
   '/issues': typeof ChatIssuesRoute
   '/new': typeof ChatNewRoute
   '/pull-requests': typeof ChatPullRequestsRoute
@@ -406,6 +422,8 @@ export interface FileRoutesById {
   '/guest': typeof GuestRoute
   '/pair': typeof PairRoute
   '/welcome': typeof WelcomeRoute
+  '/_chat/agent-wall': typeof ChatAgentWallRoute
+  '/_chat/deepseek': typeof ChatDeepseekRoute
   '/_chat/issues': typeof ChatIssuesRoute
   '/_chat/new': typeof ChatNewRoute
   '/_chat/pull-requests': typeof ChatPullRequestsRoute
@@ -457,6 +475,8 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/agent-wall'
+    | '/deepseek'
     | '/issues'
     | '/new'
     | '/pull-requests'
@@ -504,6 +524,8 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/agent-wall'
+    | '/deepseek'
     | '/issues'
     | '/new'
     | '/pull-requests'
@@ -553,6 +575,8 @@ export interface FileRouteTypes {
     | '/guest'
     | '/pair'
     | '/welcome'
+    | '/_chat/agent-wall'
+    | '/_chat/deepseek'
     | '/_chat/issues'
     | '/_chat/new'
     | '/_chat/pull-requests'
@@ -712,6 +736,20 @@ declare module '@tanstack/react-router' {
       path: '/issues'
       fullPath: '/issues'
       preLoaderRoute: typeof ChatIssuesRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/deepseek': {
+      id: '/_chat/deepseek'
+      path: '/deepseek'
+      fullPath: '/deepseek'
+      preLoaderRoute: typeof ChatDeepseekRouteImport
+      parentRoute: typeof ChatRoute
+    }
+    '/_chat/agent-wall': {
+      id: '/_chat/agent-wall'
+      path: '/agent-wall'
+      fullPath: '/agent-wall'
+      preLoaderRoute: typeof ChatAgentWallRouteImport
       parentRoute: typeof ChatRoute
     }
     '/threads/$environmentId/$threadId': {
@@ -1008,6 +1046,8 @@ const ChatSettingsRouteWithChildren = ChatSettingsRoute._addFileChildren(
 )
 
 interface ChatRouteChildren {
+  ChatAgentWallRoute: typeof ChatAgentWallRoute
+  ChatDeepseekRoute: typeof ChatDeepseekRoute
   ChatIssuesRoute: typeof ChatIssuesRoute
   ChatNewRoute: typeof ChatNewRoute
   ChatPullRequestsRoute: typeof ChatPullRequestsRoute
@@ -1021,6 +1061,8 @@ interface ChatRouteChildren {
 }
 
 const ChatRouteChildren: ChatRouteChildren = {
+  ChatAgentWallRoute: ChatAgentWallRoute,
+  ChatDeepseekRoute: ChatDeepseekRoute,
   ChatIssuesRoute: ChatIssuesRoute,
   ChatNewRoute: ChatNewRoute,
   ChatPullRequestsRoute: ChatPullRequestsRoute,

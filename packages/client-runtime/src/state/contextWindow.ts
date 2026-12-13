@@ -25,6 +25,35 @@ const CLAUDE_RESUME_COMPACTION_FALLBACK_MS = 70 * 60_000;
 // bare one ahead of it would run an uninstructed compaction first and charge for two.
 export const COMPACT_COMMAND_PATTERN = /^\/compact(?:\s|$)/i;
 
+function turnEpochMillis(value: unknown): number | null {
+  if (value == null) return null;
+  const ms =
+    typeof value === "string"
+      ? Date.parse(value)
+      : DateTime.toEpochMillis(DateTime.makeUnsafe(value as never));
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/** Newest turn of the active provider thread with a derivable output rate. */
+export function latestProviderTurnTokensPerSecond(
+  turns: ReadonlyArray<OrchestrationV2ProviderTurn>,
+  providerThreadId: string | null | undefined,
+): number | null {
+  let latest: number | null = null;
+  let latestEnd = -Infinity;
+  for (const turn of turns) {
+    if (providerThreadId != null && turn.providerThreadId !== providerThreadId) continue;
+    const rate = providerTurnTokensPerSecond(turn);
+    if (rate === null) continue;
+    const end = turnEpochMillis(turn.completedAt ?? turn.tokenUsage?.updatedAt ?? turn.startedAt);
+    if (end !== null && end >= latestEnd) {
+      latestEnd = end;
+      latest = rate;
+    }
+  }
+  return latest;
+}
+
 function asFiniteNumber(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
@@ -92,6 +121,27 @@ export function latestProviderTurnTokenUsage(
         (transfer.status === "pending" || transfer.resolution?.strategy === "native_fork"),
     )?.sourceTokenUsage ?? null
   );
+}
+
+/**
+ * Output tokens-per-second for one provider turn, over its own wall-clock span
+ * (startedAt → completedAt, or the latest tokenUsage update while running).
+ * Null when the turn carries no output count or no usable span — never guess.
+ */
+export function providerTurnTokensPerSecond(
+  turn: Pick<
+    OrchestrationV2ProviderTurn,
+    "startedAt" | "completedAt" | "status" | "turnTokenUsage" | "tokenUsage"
+  >,
+): number | null {
+  const outputTokens = turn.turnTokenUsage?.outputTokens;
+  if (outputTokens == null || turn.startedAt == null) return null;
+  const startMs = turnEpochMillis(turn.startedAt);
+  const endMs = turnEpochMillis(turn.completedAt ?? turn.tokenUsage?.updatedAt);
+  if (startMs === null || endMs === null) return null;
+  const spanSec = (endMs - startMs) / 1000;
+  if (!Number.isFinite(spanSec) || spanSec <= 0) return null;
+  return Math.round((outputTokens / spanSec) * 10) / 10;
 }
 
 type CompactionItem = Extract<ThreadStructureTurnItem, { readonly type: "compaction" }>;

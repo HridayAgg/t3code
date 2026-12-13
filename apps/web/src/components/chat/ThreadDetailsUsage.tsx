@@ -63,6 +63,8 @@ export interface ThreadDetailsUsageInput {
   readonly providers: readonly ServerProvider[];
   readonly sources: UsageLimitSourceSnapshots;
   readonly contextWindow: ContextWindowSnapshot | null;
+  /** Output tokens-per-second of the newest provider turn (DeepSeek Harness style meter). */
+  readonly outputTokensPerSecond?: number | null;
 }
 
 export type UsageTone = "error" | "warning" | null;
@@ -298,7 +300,13 @@ function UsageAccessRow({
 }
 
 /** The thread's context window. The bar fills as context is used; the tick marks auto-compaction. */
-export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowSnapshot }) {
+export function ThreadDetailsContext({
+  usage,
+  outputTokensPerSecond = null,
+}: {
+  readonly usage: ContextWindowSnapshot;
+  readonly outputTokensPerSecond?: number | null;
+}) {
   const maxTokens = usage.maxTokens != null && usage.maxTokens > 0 ? usage.maxTokens : null;
   const used =
     maxTokens !== null && usage.usedPercentage !== null
@@ -366,6 +374,20 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
             </>
           }
         />
+        {outputTokensPerSecond !== null ? (
+          <UsageRow
+            label={gt({ context: "token rate row label" })`Output speed`}
+            fill={null}
+            tone={null}
+            value={`${outputTokensPerSecond.toLocaleString(locale, { maximumFractionDigits: 1 })} tok/s`}
+            ariaValue={gt`${{ rate: outputTokensPerSecond.toLocaleString(locale, { maximumFractionDigits: 1 }) }} tokens per second`}
+            tooltip={
+              <span className="text-muted-foreground">
+                {gt`Output tokens of the newest turn over its generation time`}
+              </span>
+            }
+          />
+        ) : null}
       </div>
     </ThreadDetailsSection>
   );
