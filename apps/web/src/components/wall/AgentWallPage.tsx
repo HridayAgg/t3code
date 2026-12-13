@@ -184,7 +184,7 @@ export function AgentWallPage() {
             </WorkspaceBreadcrumb>
             <div className="min-w-0 flex-1" />
             <span className="text-xs text-muted-foreground">
-              {gt`${{ count: threads.length }} agents · ${{ working: workingCount }} working`}
+              {`${threads.length} ${threads.length === 1 ? gt`agent` : gt`agents`} · ${workingCount} ${gt`working`}`}
             </span>
           </WorkspacePageHeader>
 
