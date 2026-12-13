@@ -547,18 +547,29 @@ export function createModelSelection(
   return selections.length > 0 ? { ...base, options: selections } : base;
 }
 
-// Long-running reasoning is an explicit choice for the current thread.
-export function isStickyModelOption(option: ProviderOptionSelection): boolean {
-  return option.id !== "reasoningEffort" || option.value !== "persistent";
-}
-
-export function modelSelectionForReuse(selection: ModelSelection | null): ModelSelection | null {
-  if (!selection?.options || selection.options.every(isStickyModelOption)) return selection;
-  return createModelSelection(
-    selection.instanceId,
-    selection.model,
-    selection.options.filter(isStickyModelOption),
+export function normalizeSelectionOptions(
+  selection: ModelSelection,
+  driver: string | undefined,
+  capabilities: ModelCapabilities | null | undefined,
+): ModelSelection {
+  if (!capabilities || !selection.options?.length || driver === "antigravity") return selection;
+  let selections = selection.options;
+  if (
+    driver === "codex" &&
+    getModelSelectionBooleanOptionValue(selection, "fastMode") &&
+    getModelSelectionStringOptionValue(selection, "serviceTier") === undefined
+  ) {
+    const tier = capabilities.optionDescriptors?.find(({ id }) => id === "serviceTier");
+    const fast = tier?.type === "select" && tier.options.find(({ label }) => label === "Fast");
+    if (fast) selections = [...selections, { id: "serviceTier", value: fast.id }];
+  }
+  const options = buildExplicitProviderOptionSelectionsFromDescriptors(
+    getProviderOptionDescriptors({ caps: capabilities, selections }),
+    selections,
   );
+  return options
+    ? { ...selection, options }
+    : { instanceId: selection.instanceId, model: selection.model };
 }
 
 /** A model picker's pick: re-picking the current model keeps its options, another model starts without any. */
