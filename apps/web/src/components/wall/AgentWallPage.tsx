@@ -128,6 +128,11 @@ const AgentWallTile = memo(function AgentWallTile({
       ) : null}
       <span className="flex flex-wrap items-center gap-1.5">
         <Badge variant={status === "failed" ? "error" : done ? "success" : "info"}>{label}</Badge>
+        {thread.goal?.status === "active" ? (
+          <Badge variant="info">
+            <T context="agent wall goal badge">Goal</T>
+          </Badge>
+        ) : null}
         {thread.hasPendingApprovals ? (
           <Badge variant="warning">
             <T context="agent wall approval badge">Approval</T>
