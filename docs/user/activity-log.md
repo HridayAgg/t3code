@@ -2,6 +2,12 @@
 
 The activity log shows what an agent is doing during a turn—shell commands, file edits, searches, and tool calls—as expandable summaries in the conversation.
 
+## Watch steps live
+
+On web and desktop, each thought, search, and command gets its own line while the agent works, and the current thought streams open. Select any line to expand or close it. When the turn ends, the steps fold into **Worked for…**.
+
+Turn off **Settings → Chat → Live activity feed** to show one summary line instead. The feed needs **Tool calls in chat** set to **Show all**.
+
 ## Inspect tool calls
 
 - Expand a summary group on web and desktop to inspect commands, tool inputs, status, and exit codes.

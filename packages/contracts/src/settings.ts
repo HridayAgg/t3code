@@ -578,6 +578,8 @@ export const ClientSettingsSchema = Schema.Struct({
   toolCallVisibility: ToolCallVisibility.pipe(
     Schema.withDecodingDefault(Effect.succeed("showAll" as const)),
   ),
+  /** Lists each step of the running turn on its own row, with the current thought streaming open. */
+  liveActivityFeed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   openThreadsAtLastUserMessage: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),

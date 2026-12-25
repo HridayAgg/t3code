@@ -138,6 +138,40 @@ function singleToolCallLabel(entry: WorkLogEntry, resolve: MessageResolver): str
   return undefined;
 }
 
+function singleStepLabel(
+  entry: WorkLogEntry,
+  resolve: MessageResolver,
+  locale: string | undefined,
+): string | undefined {
+  return toolGroupAction(entry) === "edit" && !workEntryFileAction(entry)
+    ? summarizeToolGroup([entry], resolve, locale).summary
+    : singleToolCallLabel(entry, resolve);
+}
+
+function liveFeedStepLabel(
+  entry: WorkLogEntry,
+  resolve: MessageResolver,
+  locale: string | undefined,
+): string | undefined {
+  // The row reads a thought's text itself, so streamed text never needs a new label.
+  if (entry.itemType === "reasoning") return undefined;
+  const item = entry.structuredPayload;
+  if (item?.type === "web_search") {
+    const query = item.patterns?.join(", ");
+    const count = item.results?.length ?? 0;
+    if (count > 0) {
+      const found = resolve(
+        msg`${plural({ count }, { one: part`Found ${{ count }} web page`, other: part`Found ${{ count }} web pages` })}`,
+      );
+      return query ? `${found} · ${query}` : found;
+    }
+    if (query) return query;
+  }
+  // "Edited 1 file" would claim a running edit is done.
+  if (entry.toolLifecycleStatus === "inProgress") return undefined;
+  return singleStepLabel(entry, resolve, locale);
+}
+
 function workEntryToolDataRecord(entry: WorkLogEntry): Record<string, unknown> | undefined {
   return entry.toolData !== null &&
     typeof entry.toolData === "object" &&
@@ -610,6 +644,8 @@ type MessagesTimelineRowContent =
       groupedEntries: WorkLogEntry[];
       isExpandedToolGroup: boolean;
       displayLabel?: string;
+      /** A step of the running turn in the live activity feed; its thought streams open. */
+      live?: true;
     }
   | {
       kind: "work-live";
@@ -1964,10 +2000,15 @@ export function deriveMessagesTimelineRows(
     availableRevertTurnCounts?: ReadonlyMap<RunId | null, number> | undefined;
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
+    /** Lists each step of the running turn on its own row instead of one live summary row. */
+    liveActivityFeed?: boolean;
     revealedMessageId?: MessageId | null;
   },
   resolve: MessageResolver = mSource,
 ): MessagesTimelineRow[] {
+  // Someone who chose to hide tool calls keeps the quiet row.
+  const liveActivityFeed =
+    input.liveActivityFeed === true && (input.toolCallVisibility ?? "showAll") === "showAll";
   const timelineEntries = timelineRowEntries(input);
   const embeddedResultRunIds = new Set<RunId>();
   for (const entry of timelineEntries) {
@@ -2218,7 +2259,9 @@ export function deriveMessagesTimelineRows(
     (latestVisibleToolEntry !== undefined &&
       workEntryIndicatesToolSuccess(latestVisibleToolEntry.entry) &&
       !input.pendingApprovalRequestIds?.size);
+  // The feed shows a failed step on its own row, so no summary row has to stand in for it.
   const latestToolFailed =
+    !liveActivityFeed &&
     latestRunningToolEntry === undefined &&
     latestVisibleToolEntry !== undefined &&
     latestVisibleToolEntry.entry.toolLifecycleStatus !== "declined" &&
@@ -2229,7 +2272,7 @@ export function deriveMessagesTimelineRows(
   );
   const activeWorkPlacementEntryId = latestVisibleToolEntry?.id;
   const activeWorkRow =
-    activeWorkAnchor && latestVisibleToolEntry && !latestToolFailed
+    !liveActivityFeed && activeWorkAnchor && latestVisibleToolEntry && !latestToolFailed
       ? (() => {
           const groupId = workGroupId(activeWorkAnchor.id);
           return {
@@ -2581,6 +2624,28 @@ export function deriveMessagesTimelineRows(
       );
       if (visibleGroupedEntries.length > 0) {
         const activeInProgressToolEntries = visibleGroupedEntries.filter(workEntryIsInActiveRun);
+        if (
+          liveActivityFeed &&
+          input.isWorking &&
+          runIdIsActiveResponse(timelineEntry.entry.runId)
+        ) {
+          for (const entry of visibleGroupedEntries) {
+            const displayLabel = liveFeedStepLabel(entry, resolve, input.locale);
+            nextRows.push({
+              kind: "work",
+              id: entry.id,
+              createdAt: entry.createdAt,
+              groupedEntries: [entry],
+              isExpandedToolGroup: false,
+              live: true,
+              ...(displayLabel === undefined ? {} : { displayLabel }),
+            });
+            nextRows.push(...viewedImagesRows(workGroupId(entry.id), entry.createdAt, [entry]));
+          }
+          hasActivityRow ||= activeInProgressToolEntries.length > 0;
+          index = cursor - 1;
+          continue;
+        }
         if (activeInProgressToolEntries.length > 0) {
           const groupId = workGroupId(timelineEntry.id);
           const expanded = input.expandedWorkGroupIds?.has(groupId) ?? false;
@@ -2607,10 +2672,7 @@ export function deriveMessagesTimelineRows(
             visibleGroupedEntries[0]!.itemType === "notification")
         ) {
           const singleEntry = visibleGroupedEntries[0]!;
-          const displayLabel =
-            toolGroupAction(singleEntry) === "edit" && !workEntryFileAction(singleEntry)
-              ? summarizeToolGroup(visibleGroupedEntries, resolve, input.locale).summary
-              : singleToolCallLabel(singleEntry, resolve);
+          const displayLabel = singleStepLabel(singleEntry, resolve, input.locale);
           nextRows.push({
             kind: "work",
             id: timelineEntry.id,
@@ -3210,7 +3272,9 @@ function replaceStreamingMessageRows(
     }
     if (row.kind === "work") {
       const groupedEntries = patchGroup(row.groupedEntries);
-      return groupedEntries === row.groupedEntries ? row : { ...row, groupedEntries };
+      if (groupedEntries === row.groupedEntries) return row;
+      if (row.live) for (const entry of groupedEntries) patchedLiveThoughtIds.add(entry.id);
+      return { ...row, groupedEntries };
     }
     if (row.kind !== "message" && row.kind !== "assistant-meta") return row;
     const entry = replacements.get(row.message);
@@ -3405,6 +3469,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
       return (
         a.isExpandedToolGroup === bw.isExpandedToolGroup &&
         a.displayLabel === bw.displayLabel &&
+        a.live === bw.live &&
         Equal.equals(a.groupedEntries, bw.groupedEntries)
       );
     }

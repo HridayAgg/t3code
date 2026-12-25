@@ -602,6 +602,9 @@ export function useSettingsRestore(onRestored?: () => void) {
     ...(settings.toolCallVisibility !== DEFAULT_UNIFIED_SETTINGS.toolCallVisibility
       ? [gt`Tool calls in chat`]
       : []),
+    ...(settings.liveActivityFeed !== DEFAULT_UNIFIED_SETTINGS.liveActivityFeed
+      ? [gt`Live activity feed`]
+      : []),
     ...(settings.openThreadsAtLastUserMessage !==
     DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage
       ? [gt`Open threads at your last message`]
@@ -739,6 +742,7 @@ export function useSettingsRestore(onRestored?: () => void) {
       followUpBehavior: DEFAULT_UNIFIED_SETTINGS.followUpBehavior,
       sideThreadOpenTarget: DEFAULT_UNIFIED_SETTINGS.sideThreadOpenTarget,
       toolCallVisibility: DEFAULT_UNIFIED_SETTINGS.toolCallVisibility,
+      liveActivityFeed: DEFAULT_UNIFIED_SETTINGS.liveActivityFeed,
       openThreadsAtLastUserMessage: DEFAULT_UNIFIED_SETTINGS.openThreadsAtLastUserMessage,
       screenReaderAnnouncements: DEFAULT_UNIFIED_SETTINGS.screenReaderAnnouncements,
       screenReaderWindowTitle: DEFAULT_UNIFIED_SETTINGS.screenReaderWindowTitle,
@@ -1555,6 +1559,7 @@ export function ChatSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection id="activity" title={gt`Activity`}>
+        <LiveActivityFeedRow />
         <ToolCallVisibilityRow />
       </SettingsSection>
 
@@ -1563,6 +1568,36 @@ export function ChatSettingsPanel() {
         <ScreenReaderWindowTitleRow />
       </SettingsSection>
     </SettingsPageContainer>
+  );
+}
+
+function LiveActivityFeedRow() {
+  const setting = useSearchableSetting();
+  const gt = useGT();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  return (
+    <SettingsRow
+      {...setting("live-activity-feed")}
+      description={gt`List each thought, search, and command on its own line while the agent works, with its current thinking streaming open. Needs Tool calls in chat set to Show all.`}
+      resetAction={
+        settings.liveActivityFeed !== DEFAULT_UNIFIED_SETTINGS.liveActivityFeed ? (
+          <SettingResetButton
+            ariaLabel={gt`Reset live activity feed to default`}
+            onClick={() =>
+              updateSettings({ liveActivityFeed: DEFAULT_UNIFIED_SETTINGS.liveActivityFeed })
+            }
+          />
+        ) : null
+      }
+      control={
+        <Switch
+          checked={settings.liveActivityFeed}
+          onCheckedChange={(checked) => updateSettings({ liveActivityFeed: Boolean(checked) })}
+          aria-label={gt`Live activity feed`}
+        />
+      }
+    />
   );
 }
 

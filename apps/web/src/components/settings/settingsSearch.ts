@@ -612,6 +612,12 @@ const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("scroll position anchor jump bottom end last message reply start reading")],
   },
   {
+    id: "live-activity-feed",
+    title: msg("Live activity feed"),
+    to: "/settings/chat",
+    searchTerms: [msg("live thinking stream steps expand real time progress thoughts searches")],
+  },
+  {
     id: "tool-call-visibility",
     title: msg("Tool calls in chat"),
     to: "/settings/chat",
