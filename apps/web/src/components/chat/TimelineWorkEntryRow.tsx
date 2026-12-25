@@ -81,7 +81,12 @@ import {
   type TimelineRow,
   type TimelineWorkEntry,
 } from "./timelineRowContext";
-import { MESSAGE_HEADING_LEVEL, TimelineRowTimestamp } from "./TimelineRowParts";
+import {
+  MESSAGE_HEADING_LEVEL,
+  TimelineRowTimestamp,
+  ActivityShimmerOverlay,
+} from "./TimelineRowParts";
+import { observeVisibleAnimation } from "../../lib/visibleAnimation";
 import {
   failedToolIconClassName,
   toolIconAcceptsTint,
@@ -335,6 +340,8 @@ type WorkEntryRowProps = {
   workEntry: TimelineWorkEntry;
   workspaceRoot: string | undefined;
   displayLabel?: string | undefined;
+  /** A step of the running turn: its thought streams open, and it shimmers while it runs. */
+  live?: boolean | undefined;
   groupAnchorKey?: string;
 };
 
@@ -407,7 +414,7 @@ export function ViewedImagesTimelineRow({
 }
 
 function WorkEntryLogRow(props: WorkEntryRowProps) {
-  const { workEntry, workspaceRoot, displayLabel, groupAnchorKey } = props;
+  const { workEntry, workspaceRoot, displayLabel, live, groupAnchorKey } = props;
   const ctx = use(TimelineRowCtx);
   const serverIcon = useMcpServerIcon(workEntry.toolSource?.key);
   const gt = useGT();
@@ -434,7 +441,13 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
   const groupView = use(WorkGroupViewCtx);
   const expandedEntries =
     groupView?.state.expandedEntries ?? ctx.workGroupViewState.expandedEntries;
-  const [expanded, setExpanded] = useState(() => expandedEntries.has(workEntry.id));
+  const isReasoning = workEntry.itemType === "reasoning";
+  const running = live === true && workEntry.toolLifecycleStatus === "inProgress";
+  // Until the user picks, a live thought is open while it streams and closes when it ends.
+  const [chosenExpanded, setChosenExpanded] = useState<boolean | null>(() =>
+    expandedEntries.has(workEntry.id) ? true : null,
+  );
+  const expanded = chosenExpanded ?? (running && isReasoning);
   const syncLayout = useSyncLayout();
   const labelRef = useRef<HTMLSpanElement>(null);
   const [labelCutOff, setLabelCutOff] = useState(false);
@@ -445,10 +458,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
     if (next) expandedEntries.add(workEntry.id);
     else expandedEntries.delete(workEntry.id);
     if (!next && workEntry.projectedItem?.item.type === "file_change") setLabelCutOff(false);
-    setExpanded(next);
+    setChosenExpanded(next);
     syncLayout();
   };
-  const isReasoning = workEntry.itemType === "reasoning";
   const questionHeading = workEntry.questionAnswer
     ? getQuestionTextPreview(workEntry.questionAnswer)
     : "";
@@ -779,10 +791,14 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
       }
       label={
         <div className="min-w-0 flex-1 overflow-hidden">
-          <p className="flex min-w-0 w-full items-baseline gap-1.5 text-sm leading-relaxed">
+          <p
+            ref={running ? observeVisibleAnimation : undefined}
+            className="flex min-w-0 w-full items-baseline gap-1.5 text-sm leading-relaxed"
+          >
             <span
               ref={commandNotice ? undefined : labelRef}
               className={cn(
+                running && (!isReasoning || expanded) && "live-tool-shine relative",
                 answerPreview || mcpSignIn ? "min-w-0" : "min-w-0 flex-1",
                 wrapLabel
                   ? "whitespace-pre-wrap wrap-anywhere"
@@ -820,6 +836,9 @@ function WorkEntryLogRow(props: WorkEntryRowProps) {
                   typeof part === "string" ? part : threadLink(part),
                 )
               )}
+              {running && (!isReasoning || expanded) ? (
+                <ActivityShimmerOverlay className="truncate">{previewText}</ActivityShimmerOverlay>
+              ) : null}
             </span>
             {answerPreview ? (
               <span
