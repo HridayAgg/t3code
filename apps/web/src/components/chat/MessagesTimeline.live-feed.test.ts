@@ -1,4 +1,3 @@
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { describe, expect, it } from "vite-plus/test";
 import { deriveTimelineEntriesFromVisibleTurnItems } from "../../session-logic";
 import { makeStreamingWorkTimelineFixture, withStreamedText } from "../../test-fixtures";
@@ -10,10 +9,11 @@ import {
 } from "./MessagesTimeline.logic";
 
 const fixture = makeStreamingWorkTimelineFixture("reasoning");
+type TurnItem = (typeof fixture.visibleTurnItems)[number]["item"];
 
 function visibleItems(
   thought: string,
-  tools: ReadonlyArray<Partial<OrchestrationV2TurnItem>> = [],
+  tools: ReadonlyArray<Partial<TurnItem>> = [],
   after = false,
 ) {
   const rows = withStreamedText(
@@ -27,7 +27,7 @@ function visibleItems(
     const item = {
       ...fixture.base(`tool-${index}`, fixture.runId, after ? 20 + index : 6),
       ...tool,
-    } as OrchestrationV2TurnItem;
+    } as TurnItem;
     return { ...template, sourceItemId: item.id, item };
   });
   const at = after ? rows.length : rows.findIndex((row) => row.item.id === "live-work") + 1;

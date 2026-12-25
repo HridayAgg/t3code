@@ -1,5 +1,3 @@
-import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import { createRef } from "react";
 import { describe, expect, it } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
@@ -9,6 +7,7 @@ import { makeStreamingWorkTimelineFixture, withStreamedText } from "../../test-f
 import { MessagesTimeline } from "./MessagesTimeline";
 
 const fixture = makeStreamingWorkTimelineFixture("reasoning");
+type TurnItem = (typeof fixture.visibleTurnItems)[number]["item"];
 
 /** The turn in the order its steps arrive: a read, a search, a running command, then a thought. */
 function timeline(thought: string, thoughtDone = false) {
@@ -23,7 +22,7 @@ function timeline(thought: string, thoughtDone = false) {
     const item = {
       ...fixture.base(id, fixture.runId, second),
       ...fields,
-    } as OrchestrationV2TurnItem;
+    } as TurnItem;
     return { ...template, sourceItemId: item.id, item };
   };
   const search = step("search", 6, {
@@ -65,7 +64,7 @@ function element(entries: ReturnType<typeof timeline>, isWorking = true) {
       onRevertToTurnCount={() => {}}
       isRevertingCheckpoint={false}
       onImageExpand={() => {}}
-      activeThreadEnvironmentId={EnvironmentId.make("environment-local")}
+      activeThreadEnvironmentId={"environment-local" as never}
       markdownCwd={undefined}
       resolvedTheme="light"
       timestampFormat="locale"
