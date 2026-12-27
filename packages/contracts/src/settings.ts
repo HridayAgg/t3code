@@ -619,6 +619,7 @@ export const ClientSettingsSchema = Schema.Struct({
   ),
   /** Lists each step of the running turn on its own row, with the current thought streaming open. */
   liveActivityFeed: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  foldBackgroundUpdates: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
   openThreadsAtLastUserMessage: Schema.Boolean.pipe(
     Schema.withDecodingDefault(Effect.succeed(false)),
   ),
@@ -717,6 +718,7 @@ export const CLIENT_LABS_SETTING_KEYS = [
   "sidebarThreadGroupTint",
   "threadPopoutWindowsEnabled",
   "keepRunningInTray",
+  "foldBackgroundUpdates",
 ] as const satisfies ReadonlyArray<keyof ClientSettings>;
 export type ClientSettingsPatch = Partial<ClientSettings>;
 
